@@ -74,6 +74,32 @@ One request, end to end: a page calls `api.payerBill(id)` → `apiFetch` adds th
 
 All split and rounding logic lives on the server (`server/services/split.js`), in whole cents, never floats. The guest page previews a claim with an exact copy (`client/src/utils/split.js`, kept identical by a test); the server's answer always replaces it.
 
+Wireframes of the main screens: [MD/WIREFRAMES.md](MD/WIREFRAMES.md).
+
+## Database schema
+
+MongoDB, four collections (Mongoose models in `server/models/`). Money is always a whole number in the smallest unit (cents for USD, pounds for LBP). Every document also has `_id`, `createdAt` and `updatedAt`.
+
+```
+ users ──1:N──▶ bills ──1:N──▶ photos
+   │              │  embedded: items[], members[], claims[]
+   └──1:N──▶ aiUsages
+```
+
+| Collection | Fields | Relationships |
+| --- | --- | --- |
+| `users` (payers only) | `name`, `email` (unique), `passwordHash` (bcrypt), `payouts[]`: `{ wallet: whish/omt/neo/suyool, payUrl }` | One user has many bills, photos and AI reads. Payouts are embedded |
+| `bills` | `userId`, `venue`, `date`, `currency` (USD/LBP), `tax`, `taxRate`, `taxIncluded`, `service`, `lbpRate`, `shareToken` (unique), `cardPaidAt`, `photos[]` (Photo ids, in order), `items[]`, `members[]`, `claims[]` | `userId` → `users`. Items, members and claims always belong to one bill and are read together, so they're embedded |
+| ↳ `items[]` | `_id`, `name`, `price` (unit price), `quantity` | |
+| ↳ `members[]` | `_id`, `name`, `isPayer`, `guestToken`, `status` (unpaid/confirmed), `method` (cash/whish/omt/neo/suyool), `tip`, `paidAmount`, `confirmedAt` | Everyone at the table, the payer included. Guests have no account |
+| ↳ `claims[]` | `itemId`, `memberId`, `units` | Many-to-many between items and members: who took how many units of what |
+| `photos` | `userId`, `billId`, `type`, `data` (base64) | `userId` → `users`, `billId` → `bills`. Kept apart from the bill because photos are big |
+| `aiusages` | `userId`, `photos`, `totalTokens`, `ms`, `ok` | `userId` → `users`. One per receipt read, used for the AI spend limits |
+
+Indexes: `bills { userId: 1, createdAt: -1 }` (the dashboard query), `photos { billId: 1 }`, unique `users.email` and `bills.shareToken`. Bills use `optimisticConcurrency`, so two phones saving the same bill at once can't overwrite each other.
+
+The proposal's first sketch (`splIT_Proposal.pdf`) used PostgreSQL tables; the course-only rewrite moved to MongoDB, with the same entities.
+
 ## Setup
 
 You need **Node.js 22 or later** (24 LTS recommended) and a **MongoDB** database: either a free [MongoDB Atlas](https://www.mongodb.com/atlas) cluster, or MongoDB installed on your computer.
