@@ -2,7 +2,7 @@
 
 Split a shared receipt in under a minute. One person pays and photographs the bill, everyone else scans a QR code, taps what they had, and the app tracks who has paid back (cash, Whish, OMT Pay, Neo, Suyool). Money moves outside the app; splIT records who owes what.
 
-Capstone project for 020WBPES3 Web Programming, ESIB. Team: Ralph Abdallah, Charbel Harb, Jason Khadra.
+Capstone project for 020WBPES3 Web Programming, ESIB. Team: Ralph Abdallah, Charbel Harb, Ralph Helou, Jason Khadra.
 
 **Live:**
 - App: https://receipt-app-split.vercel.app
